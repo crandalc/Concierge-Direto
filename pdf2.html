@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { background: #0a0a0a; margin: 0; padding: 20px; font-family: monospace; color: #0f0; }
+#status { margin-bottom: 10px; font-size: 13px; white-space: pre; }
+canvas { display: block; margin-bottom: 12px; max-width: 100%; border: 1px solid #222; }
+</style>
+</head>
+<body>
+<div id="status">Loading...</div>
+<div id="container"></div>
+<script>
+var script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js';
+script.onload = function() {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  fetch('BRAND GUIDELINES C.D..pdf')
+    .then(r => { document.getElementById('status').textContent = 'HTTP ' + r.status; return r.arrayBuffer(); })
+    .then(data => { 
+      document.getElementById('status').textContent += '\nBytes: ' + data.byteLength;
+      return pdfjsLib.getDocument({data}).promise; 
+    })
+    .then(pdf => {
+      document.getElementById('status').textContent += '\nPages: ' + pdf.numPages;
+      var p = Promise.resolve();
+      for (var i = 1; i <= pdf.numPages; i++) {
+        (function(num) {
+          p = p.then(() => pdf.getPage(num)).then(page => {
+            var vp = page.getViewport({scale: 2.0});
+            var canvas = document.createElement('canvas');
+            canvas.width = vp.width; canvas.height = vp.height;
+            var lbl = document.createElement('div');
+            lbl.textContent = '— Page ' + num + ' —';
+            lbl.style.cssText = 'color:#888;font-size:11px;margin:8px 0 4px';
+            document.getElementById('container').appendChild(lbl);
+            document.getElementById('container').appendChild(canvas);
+            return page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+          });
+        })(i);
+      }
+      return p.then(() => { document.getElementById('status').textContent += '\n✓ Done'; });
+    })
+    .catch(e => { document.getElementById('status').textContent += '\nERROR: ' + e.message; });
+};
+document.head.appendChild(script);
+</script>
+</body>
+</html>

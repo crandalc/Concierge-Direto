@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; }
+canvas { display: block; width: 100%; margin-bottom: 4px; }
+#status { color: lime; font: 14px monospace; padding: 10px; }
+</style>
+</head>
+<body>
+<div id="status">Loading...</div>
+<div id="pages"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+(async () => {
+  try {
+    const resp = await fetch('BRAND GUIDELINES C.D. 2.pdf');
+    const buf = await resp.arrayBuffer();
+    document.getElementById('status').textContent = 'Loaded ' + buf.byteLength + ' bytes. Rendering...';
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    document.getElementById('status').textContent = 'Pages: ' + pdf.numPages;
+    const container = document.getElementById('pages');
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      container.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    }
+    document.getElementById('status').textContent = 'Done — ' + pdf.numPages + ' pages';
+  } catch(e) {
+    document.getElementById('status').textContent = 'ERROR: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>

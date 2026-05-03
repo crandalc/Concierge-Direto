@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concierge Direto — Acesso Controlado. Sem Ruído.</title>
+  <meta name="description" content="Um sistema de acesso controlado a produtos de retalhistas verificados dos EUA. Para um número limitado de pessoas em Portugal. Transparente. Previsível. Direto." />
+  <meta name="theme-color" content="#0E0D0C" />
+  <meta property="og:title" content="Concierge Direto — Acesso Controlado. Sem Ruído." />
+  <meta property="og:description" content="Acesso privado a produtos que não chegam a Portugal. Custos confirmados. Comunicação direta." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700,800,900&display=swap" rel="stylesheet" />
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <style>
+    /* ─────────────────────────────────────────
+       BRAND TOKENS — from guidelines PDF
+    ───────────────────────────────────────── */
+    :root {
+      /* Core */
+      --ink:          #0E0D0C;
+      --ink-2:        #1A1A1A;
+      --ink-3:        #333333;
+      --paper:        #F4F2EE;
+      --paper-2:      #EAE7E1;
+
+      /* Brand alloy scale — warm tan/bronze from guidelines */
+      --alloy-1:      #C7B299;   /* lightest */
+      --alloy-2:      #A67C52;   /* mid bronze */
+      --alloy-3:      #8C6239;   /* deep bronze */
+      --alloy-4:      #6A4223;   /* darkest */
+      --alloy:        #C7B299;   /* primary accent */
+      --alloy-d:      #997652;   /* hover/darker */
+
+      /* Transparency */
+      --paper-55:     rgba(244,242,238,.55);
+      --paper-28:     rgba(244,242,238,.28);
+      --paper-10:     rgba(244,242,238,.10);
+      --paper-06:     rgba(244,242,238,.06);
+      --paper-03:     rgba(244,242,238,.03);
+      --line:         rgba(244,242,238,.09);
+      --line-l:       rgba(26,26,26,.09);
+
+      /* Type */
+      --sw:  'Switzer', Arial, sans-serif;
+      --hg:  'Host Grotesk', Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--hg);
+      background: var(--ink);
+      color: var(--paper);
+      line-height: 1.1;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* Grain */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 600 600' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 220px;
+      opacity: .026;
+      pointer-events: none;
+      z-index: 9000;
+    }
+
+    /* ─────────────────────────────────────────
+       CURSOR
+    ───────────────────────────────────────── */
+    #cursor {
+      position: fixed; width: 6px; height: 6px;
+      background: var(--alloy);
+      border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%,-50%);
+      transition: width .18s ease, height .18s ease, opacity .18s ease;
+      mix-blend-mode: screen;
+      display: none;
+    }
+    @media (pointer:fine) { #cursor { display: block; } }
+    body.cursor-hover #cursor { width: 32px; height: 32px; opacity: .35; }
+
+    /* ─────────────────────────────────────────
+       NAV
+    ───────────────────────────────────────── */
+    nav {
+      position: fixed; inset: 0 0 auto 0; z-index: 200;
+      padding: 22px clamp(22px,4.5vw,60px);
+      display: flex; align-items: center; justify-content: space-between;
+      mix-blend-mode: difference;
+    }
+    .nav-brand {
+      font-family: var(--sw);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: .24em; text-transform: uppercase;
+      color: #fff;
+    }
+    .nav-right {
+      display: flex; align-items: center; gap: 28px;
+    }
+    .nav-link {
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+      color: rgba(255,255,255,.5);
+      transition: color .2s;
+    }
+    .nav-link:hover { color: #fff; }
+    .nav-cta {
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.28);
+      padding: 9px 16px;
+      transition: background .2s, color .2s;
+    }
+    .nav-cta:hover { background: #fff; color: #000; }
+    @media (max-width: 768px) { .nav-link { display: none; } }
+
+    /* ─────────────────────────────────────────
+       HERO — full bleed, monumental
+    ───────────────────────────────────────── */
+    .hero {
+      min-height: 100svh;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      position: relative; overflow: hidden;
+      padding: 0 clamp(22px,4.5vw,60px) clamp(52px,7vw,88px);
+      padding-top: 120px;
+    }
+
+    /* Warm radial glow — alloy emanation */
+    .hero-glow-1 {
+      position: absolute;
+      width: 900px; height: 900px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(199,178,153,.14) 0%, rgba(166,124,82,.06) 40%, transparent 70%);
+      top: -280px; right: -180px;
+      pointer-events: none; z-index: 0;
+      animation: drift1 14s ease-in-out infinite;
+    }
+    .hero-glow-2 {
+      position: absolute;
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(140,98,57,.10) 0%, transparent 65%);
+      bottom: -100px; left: -100px;
+      pointer-events: none; z-index: 0;
+      animation: drift2 18s ease-in-out infinite;
+    }
+    @keyframes drift1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-30px,20px) scale(1.07)} }
+    @keyframes drift2 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(20px,-15px) scale(1.05)} }
+
+    /* Subtle grid */
+    .hero-grid {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(244,242,238,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244,242,238,.035) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 70% 60% at 60% 30%, black 20%, transparent 100%);
+    }
+
+    /* Monogram — official CD mark */
+    .hero-mark {
+      position: relative; z-index: 2;
+      width: 52px; height: auto;
+      margin-bottom: clamp(36px,5vw,64px);
+      opacity: .88;
+    }
+    .hero-mark img {
+      width: 100%; height: auto;
+      display: block;
+      filter: brightness(0) invert(1);
+    }
+
+    /* Status bar */
+    .hero-status {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: clamp(32px,4.5vw,56px);
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--alloy-1);
+      animation: pulse 2.6s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.65)} }
+    .status-text {
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--alloy-1);
+    }
+    .status-sep { width: 1px; height: 12px; background: var(--line); }
+    .status-meta {
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--paper-28);
+    }
+
+    /* HEADLINE — the centrepiece */
+    .hero-h1-wrap {
+      position: relative; z-index: 2;
+      max-width: 1200px;
+    }
+    h1 {
+      font-family: var(--sw);
+      font-size: clamp(58px, 10.5vw, 156px);
+      font-weight: 800;
+      line-height: .875;
+      letter-spacing: -.045em;
+      text-transform: uppercase;
+    }
+    h1 .l1 { display: block; color: var(--paper); }
+    h1 .l2 { display: block; color: var(--alloy-1); }
+    h1 .l3 {
+      display: block;
+      -webkit-text-stroke: 1.5px rgba(244,242,238,.22);
+      color: transparent;
+    }
+
+    /* Hero foot */
+    .hero-foot {
+      position: relative; z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr minmax(300px,400px);
+      gap: clamp(32px,5vw,80px);
+      align-items: end;
+      margin-top: clamp(36px,5vw,64px);
+      padding-top: clamp(24px,3vw,40px);
+      border-top: 1px solid var(--line);
+    }
+    @media (max-width: 840px) { .hero-foot { grid-template-columns: 1fr; } }
+
+    .hero-descriptor {
+      font-family: var(--hg);
+      font-size: clamp(17px,1.8vw,23px);
+      line-height: 1.32; font-weight: 300;
+      color: var(--paper-55);
+      max-width: 640px;
+    }
+    .hero-descriptor strong { color: var(--paper); font-weight: 500; }
+
+    /* CTA block */
+    .hero-cta {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    /* Urgency signal */
+    .urgency-flag {
+      display: inline-flex; align-items: center; gap: 9px;
+      border: 1px solid rgba(199,178,153,.22);
+      background: rgba(199,178,153,.06);
+      padding: 8px 14px;
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--alloy-1);
+      margin-bottom: 4px;
+    }
+    .urgency-flag-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--alloy-1);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* Buttons */
+    .btn-p {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: var(--paper); color: var(--ink);
+      border: none; padding: 18px 28px;
+      font-family: var(--sw); font-size: 11px; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase;
+      cursor: pointer; text-decoration: none;
+      transition: background .18s, transform .15s;
+    }
+    .btn-p:hover { background: #fff; transform: translateY(-1px); }
+    .btn-p svg { transition: transform .2s; }
+    .btn-p:hover svg { transform: translateX(3px); }
+
+    .btn-g {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 1px solid var(--line); background: transparent;
+      color: var(--paper-55); padding: 16px 28px;
+      font-family: var(--sw); font-size: 11px; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase;
+      cursor: pointer; text-decoration: none;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-g:hover { border-color: var(--alloy); color: var(--paper); }
+
+    /* Scroll cue */
+    .scroll-cue {
+      position: relative; z-index: 2;
+      padding: 20px clamp(22px,4.5vw,60px);
+      border-top: 1px solid var(--line);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .scroll-track {
+      width: 36px; height: 1px;
+      background: var(--line); overflow: hidden; position: relative;
+    }
+    .scroll-thumb {
+      position: absolute; left: -100%; top: 0;
+      width: 100%; height: 100%;
+      background: var(--alloy);
+      animation: scrollslide 2.4s ease-in-out infinite;
+    }
+    @keyframes scrollslide { 0%{left:-100%} 50%{left:0} 100%{left:100%} }
+    .scroll-cue span {
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--paper-28);
+    }
+
+    /* ─────────────────────────────────────────
+       SHARED LAYOUT HELPERS
+    ───────────────────────────────────────── */
+    .section { padding: clamp(80px,11vw,150px) clamp(22px,4.5vw,60px); }
+    .inner { max-width: 1240px; margin: 0 auto; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--alloy);
+      margin-bottom: 28px;
+    }
+    .eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--alloy); opacity: .7; }
+    .rule { height: 1px; background: var(--line); }
+    .split-2 {
+      display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+      gap: clamp(40px,7vw,110px); align-items: start;
+    }
+    @media (max-width: 840px) { .split-2 { grid-template-columns: 1fr; } }
+
+    /* ─────────────────────────────────────────
+       WHO WE ARE
+    ───────────────────────────────────────── */
+    .identity-section { background: var(--ink); }
+    .identity-headline {
+      font-family: var(--sw);
+      font-size: clamp(36px,5vw,72px);
+      font-weight: 800; letter-spacing: -.045em; line-height: .9;
+      text-transform: uppercase;
+    }
+    .identity-headline .accent { color: var(--alloy-1); }
+    .identity-body { display: flex; flex-direction: column; gap: 26px; }
+    .identity-body p {
+      font-family: var(--hg);
+      font-size: clamp(16px,1.65vw,20px); line-height: 1.42; font-weight: 300;
+      color: var(--paper-55);
+    }
+    .identity-body p strong { color: var(--paper); font-weight: 500; }
+    .identity-body p em {
+      font-style: normal;
+      border-bottom: 1px solid rgba(199,178,153,.3);
+      padding-bottom: 1px;
+    }
+
+    /* Manifesto pull quote */
+    .manifesto {
+      margin-top: clamp(56px,7vw,100px);
+      padding: clamp(36px,5vw,64px) 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .manifesto-text {
+      font-family: var(--sw);
+      font-size: clamp(28px,4vw,58px);
+      font-weight: 700; letter-spacing: -.04em; line-height: .94;
+      text-transform: uppercase;
+      max-width: 900px;
+    }
+    .manifesto-text .dim {
+      color: var(--paper-28);
+    }
+    .manifesto-text .hi { color: var(--alloy-1); }
+
+    /* ─────────────────────────────────────────
+       VIDEO SECTION
+    ───────────────────────────────────────── */
+    .video-section { background: var(--ink); padding: clamp(80px,11vw,140px) clamp(22px,4.5vw,60px); }
+    .video-inner {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 360px);
+      gap: clamp(48px,7vw,100px);
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .video-inner { grid-template-columns: 1fr; }
+      .video-frame-wrap { order: -1; }
+    }
+    .video-copy .identity-headline { margin-bottom: 22px; }
+    .video-lead {
+      font-family: var(--hg);
+      font-size: clamp(16px,1.6vw,20px);
+      line-height: 1.42; font-weight: 300;
+      color: var(--paper-55);
+      margin-bottom: 32px;
+      max-width: 480px;
+    }
+    .video-lead strong { color: var(--paper); font-weight: 500; }
+    .video-frame-wrap { display: flex; justify-content: center; position: relative; }
+    .video-frame {
+      position: relative;
+      width: 100%; max-width: 320px;
+    }
+    /* Offset decorative border */
+    .video-frame::before {
+      content: '';
+      position: absolute;
+      inset: -10px -10px 10px 10px;
+      border: 1px solid var(--line);
+      pointer-events: none; z-index: 0;
+    }
+    /* Alloy top accent line */
+    .video-frame::after {
+      content: '';
+      position: absolute;
+      top: -10px; left: -10px; right: 10px; height: 1px;
+      background: linear-gradient(90deg, var(--alloy-1), transparent 70%);
+      opacity: .6; z-index: 1;
+    }
+    .video-frame-inner {
+      position: relative;
+      aspect-ratio: 480 / 848;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #000; z-index: 1;
+    }
+    .video-frame-inner video {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    /* Coming soon overlay */
+    .video-coming-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14,13,12,.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .video-coming-overlay .vc-badge {
+      font-family: var(--sw);
+      font-size: 9px; font-weight: 700;
+      letter-spacing: .22em; text-transform: uppercase;
+      color: var(--alloy-1);
+      border: 1px solid rgba(199,178,153,.3);
+      padding: 6px 12px;
+    }
+    .video-coming-overlay .vc-label {
+      font-family: var(--sw);
+      font-size: 13px; font-weight: 700;
+      letter-spacing: -.01em;
+      color: var(--paper);
+      text-align: center;
+    }
+    .video-overlay-tag {
+      position: absolute;
+      bottom: 14px; left: 14px;
+      display: flex; align-items: center; gap: 7px;
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: rgba(244,242,238,.65);
+      background: rgba(14,13,12,.6);
+      backdrop-filter: blur(8px);
+      padding: 6px 10px;
+      z-index: 3; pointer-events: none;
+    }
+    .dot-live {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--alloy-1);
+      animation: pulse 2.4s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    /* Sound button */
+    .btn-sound {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--paper-55);
+      padding: 12px 16px;
+      font-family: var(--sw); font-size: 10px; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+      margin-top: 12px; width: 100%; max-width: 320px;
+    }
+    .btn-sound:hover { border-color: var(--alloy); color: var(--paper); }
+    .btn-sound.is-on { border-color: var(--alloy); color: var(--paper); }
+
+    /* ─────────────────────────────────────────
+       HOW IT WORKS — 3 pillars
+    ───────────────────────────────────────── */
+    .pillars-section { background: var(--ink); padding-top: 0; }
+    .pillars-grid {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      margin-top: 40px;
+    }
+    @media (max-width: 700px) { .pillars-grid { grid-template-columns: 1fr; } }
+
+    .pillar {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: clamp(28px,3.5vw,48px) clamp(24px,3vw,40px);
+      display: flex; flex-direction: column; gap: 22px;
+      position: relative; overflow: hidden;
+      transition: background .3s;
+    }
+    .pillar:hover { background: var(--paper-03); }
+
+    .pillar-num {
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--alloy);
+    }
+    .pillar h3 {
+      font-family: var(--sw);
+      font-size: clamp(20px,2.2vw,30px);
+      font-weight: 700; letter-spacing: -.04em; line-height: .94;
+      text-transform: uppercase;
+    }
+    .pillar p {
+      font-family: var(--hg);
+      font-size: 15px; line-height: 1.5; font-weight: 300;
+      color: var(--paper-55);
+    }
+    .pillar-bar {
+      position: absolute; bottom: 0; left: 0;
+      width: 0; height: 2px;
+      background: linear-gradient(90deg, var(--alloy-1), var(--alloy-2));
+      transition: width .5s cubic-bezier(.22,1,.36,1);
+    }
+    .pillar:hover .pillar-bar { width: 100%; }
+
+    /* ─────────────────────────────────────────
+       VS CONTRAST — light section
+    ───────────────────────────────────────── */
+    .contrast-section {
+      background: var(--paper-2);
+      color: var(--ink);
+    }
+    .contrast-eyebrow {
+      color: var(--alloy-3) !important;
+    }
+    .contrast-eyebrow::before { background: var(--alloy-3) !important; }
+
+    .contrast-headline {
+      font-family: var(--sw);
+      font-size: clamp(38px,5.5vw,80px);
+      font-weight: 800; letter-spacing: -.05em; line-height: .88;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* VS table */
+    .vs-wrap { margin-top: 0; }
+    .vs-head {
+      display: grid; grid-template-columns: 1fr 32px 1fr;
+      border-bottom: 2px solid var(--ink-2);
+      padding-bottom: 12px; margin-bottom: 0;
+    }
+    .vs-head-col {
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+      padding: 0 12px 10px;
+    }
+    .vs-head-col.dim { color: rgba(26,26,26,.3); }
+    .vs-head-col.strong { color: var(--ink-2); }
+
+    .vs-row {
+      display: grid; grid-template-columns: 1fr 32px 1fr;
+      border-bottom: 1px solid var(--line-l);
+    }
+    .vs-cell {
+      padding: 17px 12px;
+      font-family: var(--hg);
+      font-size: 14px; line-height: 1.4; font-weight: 300;
+    }
+    .vs-cell.bad {
+      color: rgba(26,26,26,.32);
+      text-decoration: line-through;
+      text-decoration-color: rgba(26,26,26,.15);
+    }
+    .vs-cell.good { color: var(--ink); font-weight: 500; }
+    .vs-mid {
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--sw);
+      font-size: 9px; font-weight: 700; letter-spacing: .1em;
+      color: var(--alloy-3);
+      border-left: 1px solid var(--line-l);
+      border-right: 1px solid var(--line-l);
+    }
+
+    /* ─────────────────────────────────────────
+       URGENCY — the FOMO engine
+    ───────────────────────────────────────── */
+    .urgency-section { background: var(--ink); position: relative; overflow: hidden; }
+
+    /* Background texture — large alloy word */
+    .urgency-bg-word {
+      position: absolute;
+      font-family: var(--sw);
+      font-size: clamp(120px,22vw,320px);
+      font-weight: 900; letter-spacing: -.06em;
+      text-transform: uppercase;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(199,178,153,.05);
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    .urgency-inner-z { position: relative; z-index: 1; }
+
+    /* Big statement */
+    .urgency-statement {
+      font-family: var(--sw);
+      font-size: clamp(48px,9vw,130px);
+      font-weight: 800; letter-spacing: -.05em; line-height: .88;
+      text-transform: uppercase;
+      padding: clamp(48px,6vw,80px) 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: clamp(48px,6vw,80px);
+    }
+    .urgency-statement .stroke {
+      display: block;
+      -webkit-text-stroke: 1.5px rgba(244,242,238,.18);
+      color: transparent;
+    }
+    .urgency-statement .solid { display: block; color: var(--paper); }
+    .urgency-statement .gold { display: block; color: var(--alloy-1); }
+
+    /* 4-slot grid */
+    .slots {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      margin-bottom: clamp(48px,6vw,80px);
+    }
+    @media (max-width: 700px) { .slots { grid-template-columns: 1fr 1fr; } }
+
+    .slot {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: clamp(22px,3vw,36px) clamp(18px,2.5vw,28px);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .slot-label {
+      font-family: var(--sw);
+      font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--alloy);
+    }
+    .slot-val {
+      font-family: var(--sw);
+      font-size: clamp(26px,3.5vw,44px);
+      font-weight: 700; letter-spacing: -.04em; line-height: 1;
+    }
+    .slot-val.open { color: var(--paper); }
+    .slot-val.dim { color: var(--paper-28); }
+    .slot-sub {
+      font-family: var(--hg);
+      font-size: 12px; line-height: 1.45; font-weight: 300;
+      color: var(--paper-28);
+    }
+
+    /* Urgency body copy */
+    .urgency-copy {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: clamp(36px,5vw,80px);
+      align-items: start;
+    }
+    @media (max-width: 700px) { .urgency-copy { grid-template-columns: 1fr; } }
+
+    .urgency-copy h3 {
+      font-family: var(--sw);
+      font-size: clamp(22px,3vw,40px);
+      font-weight: 700; letter-spacing: -.04em; line-height: .94;
+      text-transform: uppercase;
+    }
+    .urgency-copy p {
+      font-family: var(--hg);
+      font-size: clamp(15px,1.5vw,18px); line-height: 1.48; font-weight: 300;
+      color: var(--paper-55);
+    }
+    .urgency-copy p strong { color: var(--paper); font-weight: 500; }
+
+    /* ─────────────────────────────────────────
+       FINAL CTA — cinematic close
+    ───────────────────────────────────────── */
+    .cta-section {
+      background: var(--ink-2);
+      text-align: center;
+      position: relative; overflow: hidden;
+      padding: clamp(100px,14vw,180px) clamp(22px,4.5vw,60px);
+      border-top: 1px solid var(--line);
+    }
+
+    /* Radial warmth */
+    .cta-warm {
+      position: absolute; width: 900px; height: 900px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(199,178,153,.09) 0%, rgba(140,98,57,.04) 40%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%,-50%);
+      pointer-events: none;
+    }
+    /* Top line */
+    .cta-section::before {
+      content: '';
+      position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--alloy-1), transparent);
+      opacity: .3;
+    }
+
+    .cta-inner { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+
+    .cta-eyebrow { color: var(--alloy) !important; margin-bottom: 28px; }
+    .cta-eyebrow::before { background: var(--alloy) !important; }
+    .eyebrow.cta-eyebrow { justify-content: center; }
+    .eyebrow.cta-eyebrow::before { display: none; }
+
+    .cta-h2 {
+      font-family: var(--sw);
+      font-size: clamp(52px,10vw,140px);
+      font-weight: 800; letter-spacing: -.055em; line-height: .84;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .cta-h2 .solid { display: block; color: var(--paper); }
+    .cta-h2 .stroke-out {
+      display: block;
+      -webkit-text-stroke: 1.5px rgba(244,242,238,.2);
+      color: transparent;
+    }
+    .cta-h2 .gold { display: block; color: var(--alloy-1); }
+
+    .cta-body {
+      font-family: var(--hg);
+      font-size: clamp(16px,1.6vw,20px); line-height: 1.42; font-weight: 300;
+      color: var(--paper-55);
+      margin-bottom: 44px;
+    }
+    .cta-body strong { color: var(--paper); font-weight: 500; }
+
+    .cta-btns {
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: 400px; margin: 0 auto 28px;
+    }
+
+    .cta-note {
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .10em; text-transform: uppercase;
+      color: var(--paper-28);
+      line-height: 1.7;
+    }
+
+    /* Divider band above footer */
+    .cta-footer-line {
+      margin-top: clamp(60px,8vw,100px);
+      padding-top: clamp(28px,3vw,40px);
+      border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; gap: 18px;
+      flex-wrap: wrap;
+    }
+    .cta-footer-line span {
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+      color: var(--paper-28);
+    }
+    .cta-footer-sep {
+      width: 3px; height: 3px; border-radius: 50%;
+      background: var(--alloy-1); opacity: .4;
+    }
+
+    /* ─────────────────────────────────────────
+       FOOTER
+    ───────────────────────────────────────── */
+    footer {
+      padding: 22px clamp(22px,4.5vw,60px);
+      border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      font-family: var(--sw);
+      font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--paper-28);
+      align-items: center;
+    }
+    footer > div:nth-child(2) { text-align: center; }
+    footer > div:last-child { text-align: right; }
+    footer a:hover { color: var(--paper); }
+    @media (max-width: 600px) {
+      footer { grid-template-columns: 1fr; gap: 10px; }
+      footer > div:last-child { text-align: left; }
+    }
+
+    /* ─────────────────────────────────────────
+       SCROLL REVEAL
+    ───────────────────────────────────────── */
+    .r {
+      opacity: 0; transform: translateY(26px);
+      transition: opacity .75s cubic-bezier(.22,1,.36,1), transform .75s cubic-bezier(.22,1,.36,1);
+    }
+    .r.in { opacity: 1; transform: none; }
+    .d1 { transition-delay: .08s; }
+    .d2 { transition-delay: .16s; }
+    .d3 { transition-delay: .24s; }
+    .d4 { transition-delay: .32s; }
+    .d5 { transition-delay: .42s; }
+    .d6 { transition-delay: .52s; }
+  </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<!-- ── NAV ──────────────────────────────────────────────────────────── -->
+<nav aria-label="Navegação">
+  <a class="nav-brand" href="#">Concierge — Direto</a>
+  <div class="nav-right">
+    <a class="nav-link" href="#sistema">O Sistema</a>
+    <a class="nav-link" href="#diferenca">A Diferença</a>
+    <a class="nav-cta" href="https://wa.me/351935620494?text=Quero%20pedir%20entrada%20privada%20%C3%A0%20Concierge%20Direto." target="_blank" rel="noopener">Pedir entrada</a>
+  </div>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────── -->
+<section class="hero" aria-labelledby="main-h1">
+  <div class="hero-glow-1" aria-hidden="true"></div>
+  <div class="hero-glow-2" aria-hidden="true"></div>
+  <div class="hero-grid" aria-hidden="true"></div>
+
+  <div class="hero-mark r" aria-label="Concierge Direto">
+    <img src="monogram-logo.png" alt="Concierge Direto monogram" />
+  </div>
+
+  <div class="hero-status r d1">
+    <div class="status-dot" aria-hidden="true"></div>
+    <span class="status-text">Fase privada ativa</span>
+    <div class="status-sep" aria-hidden="true"></div>
+    <span class="status-meta">Vagas limitadas · Portugal</span>
+  </div>
+
+  <div class="hero-h1-wrap">
+    <h1 id="main-h1">
+      <span class="l1 r d1">Acesso</span>
+      <span class="l2 r d2">Controlado.</span>
+      <span class="l3 r d3">Sem Ruído.</span>
+    </h1>
+  </div>
+
+  <div class="hero-foot">
+    <p class="hero-descriptor r d3">
+      A Concierge Direto é um sistema de <strong>acesso controlado</strong> a produtos de retalhistas verificados nos EUA — criado para um número <strong>limitado de pessoas em Portugal.</strong> Transparente, previsível e direto: sabes o custo total, o prazo e as condições <em>antes de avançares.</em>
+    </p>
+
+    <div class="hero-cta r d4">
+      <div class="urgency-flag">
+        <div class="urgency-flag-dot" aria-hidden="true"></div>
+        Vagas limitadas · Fase privada
+      </div>
+      <a class="btn-p" href="https://wa.me/351935620494?text=Quero%20pedir%20entrada%20privada%20%C3%A0%20Concierge%20Direto." target="_blank" rel="noopener" aria-label="Pedir entrada via WhatsApp">
+        Pedir entrada — WhatsApp
+        <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden="true"><path d="M8.5 1L12.5 4.5L8.5 8M0.5 4.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </a>
+      <a class="btn-g" href="mailto:info@conciergedireto.com?subject=Pedido%20de%20Entrada%20Privada" aria-label="Enviar email">
+        Enviar email
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="scroll-cue" aria-hidden="true">
+  <div class="scroll-track"><div class="scroll-thumb"></div></div>
+  <span>Continuar</span>
+</div>
+
+<!-- ── IDENTITY ──────────────────────────────────────────────────────── -->
+<section class="section identity-section" id="sistema" aria-labelledby="identity-h2">
+  <div class="inner">
+    <p class="eyebrow r">O que é a Concierge Direto</p>
+
+    <div class="split-2" style="margin-top:0;">
+      <h2 id="identity-h2" class="identity-headline r d1">
+        Não é uma loja.<br>
+        Não é um<br>
+        <span class="accent">forwarder.</span>
+      </h2>
+      <div class="identity-body">
+        <p class="r d2">
+          É um canal direto e privado entre ti e retalhistas verificados nos EUA. <strong>Cada pedido é avaliado individualmente</strong> — disponibilidade real, custo total, prazo e risco — antes de qualquer avanço. Nada é estimado. Tudo é confirmado.
+        </p>
+        <p class="r d3">
+          Não existe catálogo público. Não existe compra obrigatória. Não existe pagamento inicial. <strong>Só recebes proposta quando há uma rota séria.</strong> Se não houver, dizemos logo — com clareza e sem rodeios.
+        </p>
+        <p class="r d4">
+          A fase inicial é <strong>controlada em número e em qualidade.</strong> É para quem sabe exatamente o que quer — e não quer depender da sorte do que chega a Portugal, de prazos vagos ou de custos que aparecem no final.
+        </p>
+      </div>
+    </div>
+
+    <div class="manifesto r d2">
+      <p class="manifesto-text">
+        <span class="dim">O mercado diz: </span><span>"Compra e espera."</span><br>
+        <span class="dim">Nós dizemos: </span><span class="hi">"Primeiro confirma. Depois decide."</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── VIDEO SECTION ─────────────────────────────────────────────────── -->
+<section class="video-section" aria-labelledby="video-h2">
+  <div class="inner video-inner">
+    <div class="video-copy r">
+      <p class="eyebrow">O produto em ação</p>
+      <h2 id="video-h2" class="identity-headline">
+        Vê como<br>funciona<br><span class="accent">na prática.</span>
+      </h2>
+      <p class="video-lead">
+        Um olhar direto ao processo — da primeira mensagem ao produto nas tuas mãos. <strong>Sem intermediários desnecessários. Sem surpresas.</strong> Exatamente como prometido.
+      </p>
+      <a class="btn-p" href="https://wa.me/351935620494?text=Quero%20pedir%20entrada%20privada%20%C3%A0%20Concierge%20Direto." target="_blank" rel="noopener" style="max-width:300px;">
+        Pedir entrada — WhatsApp
+        <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden="true"><path d="M8.5 1L12.5 4.5L8.5 8M0.5 4.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+
+    <div class="video-frame-wrap r d2">
+      <div>
+        <div class="video-frame">
+          <div class="video-frame-inner">
+            <video
+              id="placeholderVideo"
+              src="concierge-direto-teaser.mp4"
+              playsinline autoplay muted loop preload="auto"
+              aria-label="Concierge Direto — vídeo de apresentação"
+            ></video>
+            <!-- Coming soon overlay — remove when final video is ready -->
+            <div class="video-coming-overlay" aria-hidden="true">
+              <div class="vc-badge">Em breve</div>
+              <div class="vc-label">Vídeo final<br>a caminho</div>
+            </div>
+            <div class="video-overlay-tag">
+              <span>Concierge Direto</span>
+              <span class="dot-live"></span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-sound" id="soundBtn2" aria-label="Ativar som">
+          <svg id="iconMuted2" width="16" height="16" viewBox="0 0 18 18" fill="none">
+            <path d="M2 6H5L9 3V15L5 12H2V6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <line x1="13" y1="6" x2="16" y2="9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="16" y1="6" x2="13" y2="9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <svg id="iconSound2" width="16" height="16" viewBox="0 0 18 18" fill="none" style="display:none">
+            <path d="M2 6H5L9 3V15L5 12H2V6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M12 6.5C12.8 7.3 13.3 8.1 13.3 9C13.3 9.9 12.8 10.7 12 11.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M14.5 4.5C16 5.8 17 7.3 17 9C17 10.7 16 12.2 14.5 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span id="soundLabel2">Sem som</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ──────────────────────────────────────────────────── -->
+<section class="section pillars-section" aria-labelledby="pillars-h2">
+  <div class="inner">
+    <p class="eyebrow r">Como funciona</p>
+    <div class="split-2" style="margin-bottom:0; align-items:end;">
+      <h2 id="pillars-h2" class="identity-headline r d1">
+        Três passos.<br>Sem surpresas.
+      </h2>
+      <p class="r d2" style="font-family:var(--hg);font-size:clamp(15px,1.5vw,18px);line-height:1.45;font-weight:300;color:var(--paper-55);align-self:end;">
+        O processo inteiro assenta numa ideia simples: nenhum avanço acontece sem informação clara. Pedes — avaliamos — responds com dados reais.
+      </p>
+    </div>
+    <div class="pillars-grid r d1">
+      <div class="pillar">
+        <div class="pillar-num">01 · Pedido</div>
+        <h3>Tu pedes.</h3>
+        <p>Dizes o produto — marca, link, referência ou categoria. Sem catálogo fixo. Sem pagamento. Só um pedido claro e direto.</p>
+        <div class="pillar-bar"></div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num">02 · Avaliação</div>
+        <h3>Nós avaliamos a rota.</h3>
+        <p>Verificamos disponibilidade real, custo total, prazo e risco. Se não existir uma rota séria, dizemos de imediato — sem rodeios.</p>
+        <div class="pillar-bar"></div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num">03 · Decisão</div>
+        <h3>Tu decides com dados.</h3>
+        <p>Recebes preço final, condições e próximos passos por WhatsApp ou email. Só depois — e apenas se fizer sentido — avanças.</p>
+        <div class="pillar-bar"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── VS TABLE ──────────────────────────────────────────────────────── -->
+<section class="section contrast-section" id="diferenca" aria-labelledby="contrast-h2">
+  <div class="inner">
+    <div class="split-2" style="align-items:center; margin-bottom:clamp(48px,6vw,80px);">
+      <div>
+        <p class="eyebrow contrast-eyebrow r">A diferença real</p>
+        <h2 id="contrast-h2" class="contrast-headline r d1">
+          O resto<br>adivinha.<br>Nós<br>confirmamos.
+        </h2>
+      </div>
+      <p class="r d2" style="font-family:var(--hg);font-size:clamp(16px,1.6vw,20px);line-height:1.42;font-weight:300;color:rgba(26,26,26,.55);align-self:end;">
+        A maioria dos serviços de compra internacional pede-te que confies. A Concierge Direto mostra-te os números antes de pedires que confies.
+      </p>
+    </div>
+
+    <div class="vs-wrap r d2">
+      <div class="vs-head">
+        <div class="vs-head-col dim">O que existe no mercado</div>
+        <div></div>
+        <div class="vs-head-col strong">Concierge Direto</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell bad">Preço estimado — custos escondidos no final</div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-cell good">Custo total confirmado antes de pagares</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell bad">Prazos vagos, sem qualquer garantia</div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-cell good">Prazo real por pedido, comunicado em privado</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell bad">Catálogo genérico — não aceita pedidos específicos</div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-cell good">Qualquer produto, avaliado individualmente</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell bad">Suporte lento: tickets, chatbots, espera</div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-cell good">Comunicação direta por WhatsApp</div>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell bad">Pagas primeiro — descobres o total depois</div>
+        <div class="vs-mid">vs</div>
+        <div class="vs-cell good">Zero pagamento inicial. Zero compromisso.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── URGENCY ───────────────────────────────────────────────────────── -->
+<section class="section urgency-section" aria-labelledby="urgency-h2">
+  <div class="urgency-bg-word" aria-hidden="true">Limitado</div>
+  <div class="inner urgency-inner-z">
+    <p class="eyebrow r">Fase de acesso privado</p>
+
+    <div class="urgency-statement r d1">
+      <span class="stroke">A fase inicial</span>
+      <span class="solid">não fica aberta</span>
+      <span class="gold">para sempre.</span>
+    </div>
+
+    <div class="slots r d2" aria-label="Estado das vagas">
+      <div class="slot">
+        <div class="slot-label">Estado atual</div>
+        <div class="slot-val open">Aberto</div>
+        <div class="slot-sub">Fase privada ativa agora</div>
+      </div>
+      <div class="slot">
+        <div class="slot-label">Tipo de acesso</div>
+        <div class="slot-val open">1:1</div>
+        <div class="slot-sub">Cada pedido avaliado individualmente</div>
+      </div>
+      <div class="slot">
+        <div class="slot-label">Pagamento inicial</div>
+        <div class="slot-val open">Ø</div>
+        <div class="slot-sub">Nenhum. Zero. Avança só depois de confirmares.</div>
+      </div>
+      <div class="slot">
+        <div class="slot-label">Capacidade</div>
+        <div class="slot-val dim">Limitada</div>
+        <div class="slot-sub">Quando fechar, fecha sem aviso prévio.</div>
+      </div>
+    </div>
+
+    <div class="urgency-copy r d3">
+      <h3 id="urgency-h2">
+        Quem entra primeiro<br>tem prioridade<br>quando a capacidade<br>é limitada.
+      </h3>
+      <div>
+        <p>O acesso é controlado para manter qualidade de resposta e execução séria. <strong>Não existe lista de espera automática.</strong> Não existe contador falso. Não existe urgência inventada.</p>
+        <p style="margin-top:18px;">Existe uma regra simples: <strong>quem pede entrada mais cedo, explica melhor o que quer e responde rápido tem prioridade</strong> quando a capacidade é atingida.</p>
+        <a class="btn-p" href="https://wa.me/351935620494?text=Quero%20pedir%20entrada%20privada%20%C3%A0%20Concierge%20Direto." target="_blank" rel="noopener" style="margin-top:28px;max-width:340px;">
+          Garantir o meu acesso
+          <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden="true"><path d="M8.5 1L12.5 4.5L8.5 8M0.5 4.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FINAL CTA ─────────────────────────────────────────────────────── -->
+<section class="cta-section" aria-labelledby="cta-h2">
+  <div class="cta-warm" aria-hidden="true"></div>
+  <div class="cta-inner">
+    <p class="eyebrow cta-eyebrow r" style="justify-content:center;">Já sabes o que fazemos</p>
+
+    <h2 id="cta-h2" class="cta-h2 r d1">
+      <span class="stroke-out">Agora</span>
+      <span class="solid">Decide.</span>
+    </h2>
+
+    <p class="cta-body r d2">
+      Sem pagamento inicial. <strong>Sem compromisso.</strong> Pedes entrada, avaliamos o pedido e respondemos com condições claras. Só depois — quando tudo faz sentido — é que avanças.
+    </p>
+
+    <div class="cta-btns r d3">
+      <a class="btn-p" href="https://wa.me/351935620494?text=Quero%20pedir%20entrada%20privada%20%C3%A0%20Concierge%20Direto." target="_blank" rel="noopener">
+        Pedir entrada — WhatsApp
+        <svg width="13" height="9" viewBox="0 0 13 9" fill="none" aria-hidden="true"><path d="M8.5 1L12.5 4.5L8.5 8M0.5 4.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </a>
+      <a class="btn-g" href="mailto:info@conciergedireto.com?subject=Pedido%20de%20Entrada%20Privada">
+        Enviar email
+      </a>
+    </div>
+
+    <p class="cta-note r d4">
+      Operação portuguesa · Retalhistas verificados nos EUA<br>
+      Comunicação direta · Custos confirmados antes de qualquer avanço
+    </p>
+
+    <div class="cta-footer-line r d5">
+      <span>info@conciergedireto.com</span>
+      <div class="cta-footer-sep"></div>
+      <span>+351 935 620 494</span>
+      <div class="cta-footer-sep"></div>
+      <span>Portugal</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ────────────────────────────────────────────────────────── -->
+<footer>
+  <div>Concierge — Direto</div>
+  <div><a href="mailto:info@conciergedireto.com">info@conciergedireto.com</a></div>
+  <div>
+    <a href="/politica-de-privacidade.html">Privacidade</a>&nbsp;·&nbsp;<a href="/termos.html">Termos</a>
+  </div>
+</footer>
+
+<!-- ── TWEAKS ────────────────────────────────────────────────────────── -->
+<div id="tweaks-root"></div>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accentColor": "#C7B299",
+  "showUrgencyFlag": true,
+  "showVsTable": true,
+  "heroWeight": "800"
+}/*EDITMODE-END*/;
+
+function TweaksApp() {
+  const result = useTweaks(TWEAK_DEFAULTS);
+  const tweaks = (result && result.tweaks) ? result.tweaks : TWEAK_DEFAULTS;
+  const setTweak = (result && result.setTweak) ? result.setTweak : () => {};
+
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--alloy', tweaks.accentColor);
+    document.documentElement.style.setProperty('--alloy-1', tweaks.accentColor);
+    const flags = document.querySelectorAll('.urgency-flag');
+    flags.forEach(f => { f.style.display = tweaks.showUrgencyFlag ? '' : 'none'; });
+    const vs = document.querySelector('.contrast-section');
+    if (vs) vs.style.display = tweaks.showVsTable ? '' : 'none';
+    const h1s = document.querySelectorAll('h1, .cta-h2, .identity-headline, .urgency-statement');
+    h1s.forEach(el => { el.style.fontWeight = tweaks.heroWeight; });
+  }, [tweaks]);
+
+  if (!tweaks) return null;
+
+  return (
+    <TweaksPanel title="Tweaks">
+      <TweakSection label="Cor de marca">
+        <TweakColor label="Alloy accent" value={tweaks.accentColor} onChange={v => setTweak('accentColor', v)} />
+      </TweakSection>
+      <TweakSection label="Visibilidade">
+        <TweakToggle label="Sinal de urgência" value={tweaks.showUrgencyFlag} onChange={v => setTweak('showUrgencyFlag', v)} />
+        <TweakToggle label="Tabela CD vs. mercado" value={tweaks.showVsTable} onChange={v => setTweak('showVsTable', v)} />
+      </TweakSection>
+      <TweakSection label="Tipografia">
+        <TweakRadio
+          label="Peso dos títulos"
+          value={tweaks.heroWeight}
+          options={[{label:'700',value:'700'},{label:'800',value:'800'},{label:'900',value:'900'}]}
+          onChange={v => setTweak('heroWeight', v)}
+        />
+      </TweakSection>
+    </TweaksPanel>
+  );
+}
+
+const root = document.getElementById('tweaks-root');
+if (root) ReactDOM.createRoot(root).render(<TweaksApp />);
+</script>
+
+<script>
+  /* ── cursor ── */
+  const cur = document.getElementById('cursor');
+  let cx=0,cy=0,tx=0,ty=0;
+  document.addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY;});
+  (function tick(){cx+=(tx-cx)*.13;cy+=(ty-cy)*.13;cur.style.left=cx+'px';cur.style.top=cy+'px';requestAnimationFrame(tick);})();
+  document.querySelectorAll('a,button').forEach(el=>{
+    el.addEventListener('mouseenter',()=>document.body.classList.add('cursor-hover'));
+    el.addEventListener('mouseleave',()=>document.body.classList.remove('cursor-hover'));
+  });
+
+  /* ── scroll reveal ── */
+  const obs = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});
+  },{threshold:0.07,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.r').forEach(el=>obs.observe(el));
+
+  /* ── hero reveal on load ── */
+  window.addEventListener('DOMContentLoaded',()=>{
+    setTimeout(()=>{
+      document.querySelectorAll('.hero .r, .scroll-cue').forEach((el,i)=>{
+        setTimeout(()=>el.classList.add('in'), i*110);
+      });
+    },80);
+  });
+
+  /* ── video sound toggle ── */
+  (function(){
+    var vid = document.getElementById('placeholderVideo');
+    var btn = document.getElementById('soundBtn2');
+    var im  = document.getElementById('iconMuted2');
+    var is  = document.getElementById('iconSound2');
+    var lbl = document.getElementById('soundLabel2');
+    if (!vid || !btn) return;
+    vid.muted = true;
+    vid.play().catch(function(){});
+    btn.addEventListener('click', function(){
+      if (vid.muted) {
+        vid.muted = false; vid.play();
+        im.style.display = 'none'; is.style.display = 'block';
+        lbl.textContent = 'Com som'; btn.classList.add('is-on');
+      } else {
+        vid.muted = true;
+        im.style.display = 'block'; is.style.display = 'none';
+        lbl.textContent = 'Sem som'; btn.classList.remove('is-on');
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>

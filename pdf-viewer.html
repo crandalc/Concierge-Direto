@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+body { background: #111; margin: 0; padding: 20px; font-family: sans-serif; color: white; }
+#status { color: lime; margin-bottom: 10px; font-size: 14px; }
+canvas { display: block; margin-bottom: 16px; max-width: 100%; border: 1px solid #444; }
+</style>
+</head>
+<body>
+<div id="status">Loading PDF.js...</div>
+<div id="container"></div>
+<script>
+// Load PDF.js
+var script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js';
+script.onload = function() {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  document.getElementById('status').textContent = 'PDF.js loaded. Fetching PDF...';
+  
+  fetch('BRAND GUIDELINES C.D. 2.pdf')
+    .then(function(r) { 
+      document.getElementById('status').textContent = 'Fetch status: ' + r.status + ' ' + r.statusText;
+      return r.arrayBuffer(); 
+    })
+    .then(function(data) {
+      document.getElementById('status').textContent = 'PDF bytes: ' + data.byteLength + '. Rendering...';
+      return pdfjsLib.getDocument({data: data}).promise;
+    })
+    .then(function(pdf) {
+      document.getElementById('status').textContent = 'PDF loaded. Pages: ' + pdf.numPages;
+      var container = document.getElementById('container');
+      var renders = [];
+      for (var i = 1; i <= pdf.numPages; i++) {
+        renders.push(renderPage(pdf, i, container));
+      }
+      return Promise.all(renders);
+    })
+    .then(function() {
+      document.getElementById('status').textContent = 'Done!';
+    })
+    .catch(function(e) {
+      document.getElementById('status').textContent = 'ERROR: ' + e.message;
+      console.error(e);
+    });
+};
+script.onerror = function() {
+  document.getElementById('status').textContent = 'Failed to load PDF.js';
+};
+document.head.appendChild(script);
+
+function renderPage(pdf, num, container) {
+  return pdf.getPage(num).then(function(page) {
+    var viewport = page.getViewport({ scale: 1.2 });
+    var canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    var label = document.createElement('div');
+    label.textContent = 'Page ' + num;
+    label.style.color = '#888';
+    label.style.fontSize = '11px';
+    label.style.marginBottom = '4px';
+    container.appendChild(label);
+    container.appendChild(canvas);
+    return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+  });
+}
+</script>
+</body>
+</html>
